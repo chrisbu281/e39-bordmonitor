@@ -25,11 +25,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import de.bordmonitor.app.ui.common.FitText
 import de.bordmonitor.app.ui.common.Fmt
 import de.bordmonitor.app.ui.common.appViewModelFactory
 import de.bordmonitor.app.ui.theme.Amber
@@ -45,6 +52,8 @@ import de.bordmonitor.core.vehicle.Reading
 private const val RPM_MAX = 7000
 private const val RPM_REDLINE = 6500
 private const val OBC_FRESH_MS = 30_000L
+private val VALUE_MAX_SP = 72.sp
+private val OBC_MAX_SP = 44.sp
 
 @Composable
 fun DashboardScreen() {
@@ -120,10 +129,11 @@ private fun WarmUpBanner(warm: WarmUpStatus, oilC: Double?, warmOilC: Double) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(14.dp)) {
+            // Titel einzeilig, Erklärung bricht um: passt auch auf kleine Displays.
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, style = MaterialTheme.typography.headlineSmall, color = color, fontWeight = FontWeight.Bold)
+                Text(title, style = MaterialTheme.typography.headlineSmall, color = color, fontWeight = FontWeight.Bold, maxLines = 1)
                 Spacer(Modifier.width(12.dp))
-                Text(detail, style = MaterialTheme.typography.bodyLarge)
+                Text(detail, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             }
             warm.progress?.let { p ->
                 Spacer(Modifier.height(8.dp))
@@ -150,8 +160,27 @@ private fun TileCard(modifier: Modifier, content: @Composable ColumnScope.() -> 
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(14.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
         ) { content() }
+    }
+}
+
+@Composable
+private fun TileLabel(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+/** Wert groß, Einheit klein dahinter, als ein Text, damit beide zusammen skaliert werden. */
+private fun valueWithUnit(value: String?, unit: String?): AnnotatedString = buildAnnotatedString {
+    append(value ?: "–")
+    if (unit != null) {
+        withStyle(SpanStyle(fontSize = 0.4.em, color = Muted, fontWeight = FontWeight.Normal)) { append(" $unit") }
     }
 }
 
@@ -165,22 +194,16 @@ private fun ValueTile(
     modifier: Modifier = Modifier,
 ) {
     TileCard(modifier) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.weight(1f))
-        Row(
-            verticalAlignment = Alignment.Bottom,
-            modifier = Modifier.alpha(if (fresh) 1f else 0.35f),
-        ) {
-            Text(
-                value ?: "–",
-                fontSize = 52.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = accent ?: MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(unit, style = MaterialTheme.typography.titleMedium, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
-        }
-        Spacer(Modifier.weight(1f))
+        TileLabel(label)
+        FitText(
+            valueWithUnit(value, unit),
+            maxFontSize = VALUE_MAX_SP,
+            color = accent ?: MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .alpha(if (fresh) 1f else 0.35f),
+        )
     }
 }
 
@@ -188,17 +211,20 @@ private fun ValueTile(
 private fun RpmTile(rpm: Int?, fresh: Boolean, coldLimit: Int?, modifier: Modifier) {
     val over = rpm != null && ((coldLimit != null && rpm > coldLimit) || rpm >= RPM_REDLINE)
     TileCard(modifier) {
-        Text("Drehzahl · U/min", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.weight(1f))
-        Column(Modifier.alpha(if (fresh) 1f else 0.35f)) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    rpm?.let(Fmt::number) ?: "–",
-                    fontSize = 52.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (over) WarnRed else MaterialTheme.colorScheme.onSurface,
-                )
-            }
+        TileLabel("Drehzahl · U/min")
+        Column(
+            Modifier
+                .weight(1f)
+                .alpha(if (fresh) 1f else 0.35f),
+        ) {
+            FitText(
+                valueWithUnit(rpm?.let(Fmt::number), null),
+                maxFontSize = VALUE_MAX_SP,
+                color = if (over) WarnRed else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            )
             val fraction = ((rpm ?: 0).toFloat() / RPM_MAX).coerceIn(0f, 1f)
             Row(
                 Modifier
@@ -216,8 +242,8 @@ private fun RpmTile(rpm: Int?, fresh: Boolean, coldLimit: Int?, modifier: Modifi
                     )
                 }
             }
+            Spacer(Modifier.height(6.dp))
         }
-        Spacer(Modifier.weight(1f))
     }
 }
 
@@ -225,15 +251,15 @@ private fun RpmTile(rpm: Int?, fresh: Boolean, coldLimit: Int?, modifier: Modifi
 private fun ObcTile(label: String, reading: Reading<String>?, now: Long, modifier: Modifier) {
     val fresh = reading != null && reading.isFresh(now, OBC_FRESH_MS)
     TileCard(modifier) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.weight(1f))
-        Text(
-            reading?.value?.ifBlank { null } ?: "–",
-            fontSize = 32.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.alpha(if (fresh) 1f else 0.35f),
-            maxLines = 1,
+        TileLabel(label)
+        FitText(
+            valueWithUnit(reading?.value?.ifBlank { null }, null),
+            maxFontSize = OBC_MAX_SP,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .alpha(if (fresh) 1f else 0.35f),
         )
-        Spacer(Modifier.weight(1f))
     }
 }

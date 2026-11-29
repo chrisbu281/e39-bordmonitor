@@ -51,7 +51,7 @@ class AppSmokeTest {
         container.settings.setSimulationSpeed(30)
         waitFor("Simulierte Daten", substring = true)
         waitFor("Zündung: Zündung an", substring = true)
-        waitFor("U/min")
+        waitFor("Drehzahl · U/min")
         // Kaltstart: Öl kalt, also Hinweis auf schonendes Fahren.
         waitFor("Motor kalt")
         waitFor("Verbrauch")
