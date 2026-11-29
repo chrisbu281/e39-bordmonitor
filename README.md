@@ -23,7 +23,8 @@ denselben I-Bus-Parser wie später die echten Daten.
 core/   Reines Kotlin, ohne Android: I-Bus-Parser und -Decoder, Tankbuch- und
         Wartungsberechnung, Warmlauf-Logik, Fahrsimulator. Mit Unit-Tests.
 app/    Android-App (Jetpack Compose, Room, WorkManager).
-docs/   Hardware-Notizen zum Dongle.
+docs/   Hardware: Datenblatt-Notizen (hardware.md), Lochraster-Aufbau mit
+        Einkaufsliste und Prüfschritten (dongle-lochraster.md).
 ```
 
 ## Bauen
@@ -53,7 +54,7 @@ Die APK liegt dann unter `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Nächste Schritte
 
-1. Dongle-Schaltplan (siehe `docs/hardware.md`) und Firmware für den Raspberry Pi Pico.
+1. Dongle auf Lochraster aufbauen (`docs/dongle-lochraster.md`), Firmware für den Raspberry Pi Pico.
 2. USB-Anbindung in der App (`usb-serial-for-android`) als zweite `VehicleLink`-Implementierung.
 3. Mitschnitt einer echten Fahrt, Decoder dagegen prüfen.
 4. Genormte OBD-Diagnose über das K+DCAN-Kabel (P-Codes, Ansaugtemperatur, Gemischkorrektur).

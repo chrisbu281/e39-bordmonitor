@@ -1,6 +1,7 @@
 # Dongle-Hardware: Notizen aus dem TH3122-Datenblatt
 
-Stand: Notizen für den Schaltplan, noch kein Schaltplan.
+Stand: Hintergrund zu den Bauteilwerten. Die Schaltung zum Nachbauen steht in
+[dongle-lochraster.md](dongle-lochraster.md).
 Quelle: Melexis TH3122 Datenblatt Rev 004 (Dec/04), Seitenangaben in Klammern.
 
 ## Die zwei Punkte, die den Aufbau bestimmen
