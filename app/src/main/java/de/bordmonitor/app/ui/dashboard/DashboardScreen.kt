@@ -125,7 +125,12 @@ private fun WarmUpBanner(warm: WarmUpStatus, oilC: Double?, warmOilC: Double) {
         else -> Triple(Muted, "Keine Motordaten", "Warte auf Daten vom Dongle.")
     }
     Card(
-        colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.18f)),
+        // Textfarbe ausdrücklich setzen: Zu einem halbtransparenten Hintergrund findet Material
+        // keine passende Inhaltsfarbe und fällt sonst auf Schwarz zurück.
+        colors = CardDefaults.cardColors(
+            containerColor = color.copy(alpha = 0.18f),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(14.dp)) {
@@ -133,7 +138,7 @@ private fun WarmUpBanner(warm: WarmUpStatus, oilC: Double?, warmOilC: Double) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, style = MaterialTheme.typography.headlineSmall, color = color, fontWeight = FontWeight.Bold, maxLines = 1)
                 Spacer(Modifier.width(12.dp))
-                Text(detail, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(detail, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
             }
             warm.progress?.let { p ->
                 Spacer(Modifier.height(8.dp))
