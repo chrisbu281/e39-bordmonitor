@@ -54,7 +54,7 @@ enum class Screen(val label: String, val icon: ImageVector) {
     FUEL("Tankbuch", Icons.Filled.LocalGasStation),
     MAINTENANCE("Wartung", Icons.Filled.Build),
     BUS("Bus", Icons.Filled.Memory),
-    SETTINGS("Einstellungen", Icons.Filled.Settings),
+    SETTINGS("Optionen", Icons.Filled.Settings),
 }
 
 @Composable

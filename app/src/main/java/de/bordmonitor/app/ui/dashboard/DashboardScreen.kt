@@ -6,13 +6,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -63,36 +62,31 @@ fun DashboardScreen() {
     ) {
         WarmUpBanner(s.warm, snap.oilTempC?.value, s.warmOilC)
         Spacer(Modifier.height(10.dp))
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 180.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.weight(1f),
-        ) {
-            item {
+        // Zwei Reihen mit je vier großen Kacheln: auf einen Blick lesbar, auch während der Fahrt.
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val tile = Modifier.weight(1f)
                 ValueTile(
                     "Öltemperatur", snap.oilTempC?.value?.let { Fmt.dec(it, 0) }, "°C",
-                    snap.oilTempC.fresh(), accent = warmColor(s.warm.state),
+                    snap.oilTempC.fresh(), accent = warmColor(s.warm.state), modifier = tile,
                 )
+                ValueTile("Öldruck", snap.oilPressureBar?.value?.let { Fmt.dec(it, 1) }, "bar", snap.oilPressureBar.fresh(), modifier = tile)
+                RpmTile(snap.rpm?.value, snap.rpm.fresh(), s.warm.rpmLimit, tile)
+                ValueTile("Geschwindigkeit", snap.speedKmh?.value?.toString(), "km/h", snap.speedKmh.fresh(), modifier = tile)
             }
-            item { ValueTile("Öldruck", snap.oilPressureBar?.value?.let { Fmt.dec(it, 1) }, "bar", snap.oilPressureBar.fresh()) }
-            item { RpmTile(snap.rpm?.value, snap.rpm.fresh(), s.warm.rpmLimit) }
-            item { ValueTile("Geschwindigkeit", snap.speedKmh?.value?.toString(), "km/h", snap.speedKmh.fresh()) }
-            item { ValueTile("Kühlwasser", snap.coolantC?.value?.toString(), "°C", snap.coolantC.fresh()) }
-            item { ValueTile("Außen", snap.outsideC?.value?.toString(), "°C", snap.outsideC.fresh()) }
-            item { ObcTile("Verbrauch", snap.obc[ObcField.CONSUMPTION_1], now) }
-            item { ObcTile("Reichweite", snap.obc[ObcField.RANGE], now) }
-            item { ObcTile("Ø Geschwindigkeit", snap.obc[ObcField.AVERAGE_SPEED], now) }
-            item {
-                ValueTile(
-                    "Kilometerstand", snap.odometerKm?.value?.let(Fmt::number), "km",
-                    snap.odometerKm.fresh(maxAge = 120_000),
-                )
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val tile = Modifier.weight(1f)
+                ValueTile("Kühlwasser", snap.coolantC?.value?.toString(), "°C", snap.coolantC.fresh(), modifier = tile)
+                ValueTile("Außen", snap.outsideC?.value?.toString(), "°C", snap.outsideC.fresh(), modifier = tile)
+                ObcTile("Verbrauch", snap.obc[ObcField.CONSUMPTION_1], now, tile)
+                ObcTile("Reichweite", snap.obc[ObcField.RANGE], now, tile)
             }
         }
         val status = buildList {
             add(if (s.isSimulation) "Simulierte Daten" else "Live vom Auto")
             snap.ignition?.let { add("Zündung: ${it.value.label}") }
+            snap.odometerKm?.let { add(Fmt.km(it.value)) }
+            snap.obc[ObcField.AVERAGE_SPEED]?.takeIf { it.isFresh(now, OBC_FRESH_MS) }?.let { add("Ø ${it.value}") }
             add("${Fmt.number(snap.framesReceived.toInt())} Telegramme")
         }
         Text(
@@ -148,20 +142,29 @@ private fun WarmUpBanner(warm: WarmUpStatus, oilC: Double?, warmOilC: Double) {
 }
 
 @Composable
-private fun TileCard(content: @Composable ColumnScope.() -> Unit) {
+private fun TileCard(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(120.dp),
+        modifier = modifier.fillMaxHeight(),
     ) {
-        Column(Modifier.padding(12.dp)) { content() }
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(14.dp),
+        ) { content() }
     }
 }
 
 @Composable
-private fun ValueTile(label: String, value: String?, unit: String, fresh: Boolean, accent: Color? = null) {
-    TileCard {
+private fun ValueTile(
+    label: String,
+    value: String?,
+    unit: String,
+    fresh: Boolean,
+    accent: Color? = null,
+    modifier: Modifier = Modifier,
+) {
+    TileCard(modifier) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.weight(1f))
         Row(
@@ -170,65 +173,67 @@ private fun ValueTile(label: String, value: String?, unit: String, fresh: Boolea
         ) {
             Text(
                 value ?: "–",
-                fontSize = 40.sp,
+                fontSize = 52.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = accent ?: MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.width(6.dp))
             Text(unit, style = MaterialTheme.typography.titleMedium, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
         }
+        Spacer(Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun RpmTile(rpm: Int?, fresh: Boolean, coldLimit: Int?) {
+private fun RpmTile(rpm: Int?, fresh: Boolean, coldLimit: Int?, modifier: Modifier) {
     val over = rpm != null && ((coldLimit != null && rpm > coldLimit) || rpm >= RPM_REDLINE)
-    TileCard {
-        Text("Drehzahl", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    TileCard(modifier) {
+        Text("Drehzahl · U/min", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.weight(1f))
         Column(Modifier.alpha(if (fresh) 1f else 0.35f)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     rpm?.let(Fmt::number) ?: "–",
-                    fontSize = 40.sp,
+                    fontSize = 52.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = if (over) WarnRed else MaterialTheme.colorScheme.onSurface,
                 )
-                Spacer(Modifier.width(6.dp))
-                Text("U/min", style = MaterialTheme.typography.titleMedium, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
             }
             val fraction = ((rpm ?: 0).toFloat() / RPM_MAX).coerceIn(0f, 1f)
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(4.dp))
                     .background(Muted.copy(alpha = 0.25f)),
             ) {
                 if (fraction > 0f) {
                     Spacer(
                         Modifier
                             .fillMaxWidth(fraction)
-                            .height(6.dp)
+                            .height(8.dp)
                             .background(if (over) WarnRed else Amber),
                     )
                 }
             }
         }
+        Spacer(Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun ObcTile(label: String, reading: Reading<String>?, now: Long) {
+private fun ObcTile(label: String, reading: Reading<String>?, now: Long, modifier: Modifier) {
     val fresh = reading != null && reading.isFresh(now, OBC_FRESH_MS)
-    TileCard {
+    TileCard(modifier) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.weight(1f))
         Text(
             reading?.value?.ifBlank { null } ?: "–",
-            fontSize = 30.sp,
+            fontSize = 32.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.alpha(if (fresh) 1f else 0.35f),
+            maxLines = 1,
         )
+        Spacer(Modifier.weight(1f))
     }
 }

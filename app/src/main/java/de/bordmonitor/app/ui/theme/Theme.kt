@@ -17,6 +17,11 @@ private val colors = darkColorScheme(
     onPrimary = Color.Black,
     secondary = Color(0xFFFFB74D),
     onSecondary = Color.Black,
+    // Markierung des aktiven Menüpunkts und getönte Buttons; sonst bliebe das Material-Standard-Lila.
+    secondaryContainer = Color(0xFF3D2A12),
+    onSecondaryContainer = Color(0xFFFFDDB8),
+    primaryContainer = Color(0xFF4A2C00),
+    onPrimaryContainer = Color(0xFFFFDDB8),
     background = Color(0xFF0B0D10),
     onBackground = Color(0xFFE8EAED),
     surface = Color(0xFF14181D),

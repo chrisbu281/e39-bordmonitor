@@ -55,6 +55,7 @@ class AppSmokeTest {
         // Kaltstart: Öl kalt, also Hinweis auf schonendes Fahren.
         waitFor("Motor kalt")
         waitFor("Verbrauch")
+        waitFor("Reichweite")
         compose.onNodeWithText("Öltemperatur").assertExists()
     }
 
@@ -98,7 +99,7 @@ class AppSmokeTest {
         waitFor("IKE → GLO")
         waitFor("Prüfsummenfehler", substring = true)
 
-        compose.onNodeWithText("Einstellungen").performClick()
+        compose.onNodeWithText("Optionen").performClick()
         waitFor("Tankbuch exportieren")
         compose.onAllNodesWithText("BMW E39 530i").fetchSemanticsNodes().isNotEmpty().let { assert(it) }
         compose.onNode(hasText("Neuer Kaltstart")).assertExists()
